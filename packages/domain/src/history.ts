@@ -111,3 +111,30 @@ export function formatHistoryTime(entry: HistoryEntry): string {
   const hour12 = h % 12 === 0 ? 12 : h % 12;
   return `${period} ${hour12}:${m}`;
 }
+
+/** 기록 화면에서 처음 보여줄 기간(일). '더 보기'를 누를 때마다 이만큼 늘어난다 */
+export const HISTORY_PAGE_DAYS = 14;
+
+export interface VisibleHistoryGroups {
+  /** 보여줄 날짜 묶음 (최신순) */
+  visible: HistoryDayGroup[];
+  /** 아직 안 보여준 날짜 묶음 수 */
+  hiddenDayCount: number;
+}
+
+/**
+ * 최근 `days`일(오늘 포함) 안의 날짜 묶음만 고른다.
+ * 기록이 오래 쉬었다가 다시 시작된 경우에도 빈 화면이 되지 않도록,
+ * 기간 안에 하나도 없으면 가장 최근 묶음 하나는 보여준다.
+ */
+export function selectRecentHistoryGroups(
+  groups: HistoryDayGroup[],
+  days: number,
+  now: Date = new Date()
+): VisibleHistoryGroups {
+  const cutoff = formatDateISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1)));
+  let count = groups.findIndex(group => group.day < cutoff);
+  if (count === -1) count = groups.length;
+  if (count === 0 && groups.length > 0) count = 1;
+  return { visible: groups.slice(0, count), hiddenDayCount: groups.length - count };
+}

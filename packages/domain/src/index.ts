@@ -32,10 +32,13 @@ export {
   prependHistory,
   parseHistoryFromUnknown,
   historyEntryDay,
+  selectRecentHistoryGroups,
+  HISTORY_PAGE_DAYS,
   summarizeHistory,
   groupHistoryByDay,
   formatHistoryDayLabel,
   formatHistoryTime,
   type HistorySummary,
   type HistoryDayGroup,
+  type VisibleHistoryGroups,
 } from './history';
