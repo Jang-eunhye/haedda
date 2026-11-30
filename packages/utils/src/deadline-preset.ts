@@ -1,6 +1,5 @@
 import type { DeadlinePreset } from '@haedda/constants';
 import {
-  getMonthEndISO,
   getTodayISO,
   getTomorrowISO,
   getWeekEndISO,
@@ -18,8 +17,6 @@ export function getDeadlineForPreset(
       return getTomorrowISO(ref);
     case 'week':
       return getWeekEndISO(ref);
-    case 'month':
-      return getMonthEndISO(ref);
   }
 }
 
@@ -32,7 +29,6 @@ export function detectDeadlinePreset(
   if (normalized === getTodayISO()) return 'today';
   if (normalized === getTomorrowISO(ref)) return 'tomorrow';
   if (normalized === getWeekEndISO(ref)) return 'week';
-  if (normalized === getMonthEndISO(ref)) return 'month';
   return 'custom';
 }
 
@@ -44,8 +40,6 @@ export function formatPresetHint(preset: DeadlinePreset, ref: Date = new Date())
       return '내일까지';
     case 'week':
       return '이번 주 일요일까지';
-    case 'month':
-      return '이번 달 말일까지';
     case 'later':
       return '기한 없이 저장돼요';
   }
