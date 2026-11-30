@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useCategories, useTodos } from '@haedda/hooks';
 import {
   formatHistoryDayLabel,
   formatHistoryTime,
   groupHistoryByDay,
+  HISTORY_PAGE_DAYS,
+  selectRecentHistoryGroups,
   summarizeHistory,
 } from '@haedda/domain';
 import type { HistoryEntry } from '@haedda/types';
@@ -70,6 +72,11 @@ export default function HistoryScreen() {
     return summarizeHistory(history, start, end);
   }, [history]);
   const groups = useMemo(() => groupHistoryByDay(history), [history]);
+  const [days, setDays] = useState(HISTORY_PAGE_DAYS);
+  const { visible, hiddenDayCount } = useMemo(
+    () => selectRecentHistoryGroups(groups, days),
+    [groups, days]
+  );
 
   const dotOf = (categoryId?: string) => {
     const category = categories.find(c => c.id === categoryId);
@@ -95,7 +102,7 @@ export default function HistoryScreen() {
           />
         ) : (
           <>
-            {groups.map(group => (
+            {visible.map(group => (
               <View key={group.day} style={styles.group}>
                 <Text style={styles.groupTitle} accessibilityRole="header">
                   {formatHistoryDayLabel(group.day)}
@@ -107,7 +114,17 @@ export default function HistoryScreen() {
                 ))}
               </View>
             ))}
-            <Text style={styles.footnote}>최근 500개까지 기기에 저장돼요</Text>
+            {hiddenDayCount > 0 ? (
+              <Pressable
+                onPress={() => setDays(d => d + HISTORY_PAGE_DAYS)}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.moreButton, pressed && styles.morePressed]}
+              >
+                <Text style={styles.moreLabel}>이전 2주 더 보기</Text>
+              </Pressable>
+            ) : (
+              <Text style={styles.footnote}>최근 500개까지 기기에 저장돼요</Text>
+            )}
           </>
         )}
       </View>
@@ -231,6 +248,23 @@ const styles = StyleSheet.create({
   },
   amountEarned: {
     color: colors.accent,
+  },
+  moreButton: {
+    alignSelf: 'center',
+    marginTop: 24,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 9999,
+    backgroundColor: colors.background,
+  },
+  morePressed: {
+    opacity: 0.7,
+  },
+  moreLabel: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '600',
+    color: colors.foreground,
   },
   footnote: {
     paddingTop: 24,
