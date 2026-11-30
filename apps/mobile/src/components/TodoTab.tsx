@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Todo, TodoCategory, TodoCompleteResult, TodoInput } from '@haedda/types';
+import { useTodos } from '@haedda/hooks';
 import {
   isMissedTodo,
   matchesCategoryFilter,
@@ -21,9 +23,14 @@ import SortSelect from './SortSelect';
 import TodoCard from './TodoCard';
 import TodoCompleteResultModal from './TodoCompleteResultModal';
 import TodoDetailModal from './TodoDetailModal';
+import TodoCalendarView from './TodoCalendarView';
 import TodoFormModal from './TodoFormModal';
+import ViewModeToggle, { type TodoViewMode } from './ViewModeToggle';
 import { colors } from '@/src/theme/colors';
 import { afterModalClose } from '@/src/utils/afterModalClose';
+
+/** 웹과 같은 키. 고른 보기 방식(목록/달력)을 기기에 기억한다 */
+const VIEW_MODE_STORAGE_KEY = 'haedda:todo-view-mode';
 
 const APP_TAGLINE = '할일을 완료하고 스티커를 모아보세요';
 
@@ -75,6 +82,26 @@ export default function TodoTab({
   const [excludeTodayFromWeek, setExcludeTodayFromWeek] = useState(true);
   const [excludeWeekFromMonth, setExcludeWeekFromMonth] = useState(true);
   const [missedExpanded, setMissedExpanded] = useState(false);
+  const [viewMode, setViewMode] = useState<TodoViewMode>('list');
+  const { history } = useTodos();
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(VIEW_MODE_STORAGE_KEY)
+      .then(saved => {
+        if (active && saved === 'calendar') setViewMode('calendar');
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const changeViewMode = (mode: TodoViewMode) => {
+    setViewMode(mode);
+    // 저장이 안 돼도 이번 화면에서는 바뀐 보기 방식을 쓴다
+    AsyncStorage.setItem(VIEW_MODE_STORAGE_KEY, mode).catch(() => {});
+  };
 
   const filterOptions = useMemo(
     () => ({ excludeTodayFromWeek, excludeWeekFromMonth }),
@@ -157,7 +184,19 @@ export default function TodoTab({
               onOpen={setDetailTarget}
             />
           )}
-          {!missedExpanded && (
+          {!missedExpanded && viewMode === 'calendar' && (
+            <TodoCalendarView
+              todos={todos}
+              history={history}
+              categories={categories}
+              viewMode={viewMode}
+              onViewModeChange={changeViewMode}
+              onComplete={handleCompleteClick}
+              onOpen={setDetailTarget}
+              bottomInset={insets.bottom}
+            />
+          )}
+          {!missedExpanded && viewMode === 'list' && (
             <>
               <View style={styles.filters}>
                 <FilterChips
@@ -172,6 +211,9 @@ export default function TodoTab({
                   categories={categories}
                 />
                 <View style={styles.listOptions}>
+                  <View style={styles.viewToggle}>
+                    <ViewModeToggle value={viewMode} onChange={changeViewMode} />
+                  </View>
                   {filter === 'week' && (
                     <>
                       <FilterExcludeOption
@@ -312,6 +354,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: 12,
+  },
+  viewToggle: {
+    marginRight: 'auto',
   },
   optionDivider: {
     width: 1,

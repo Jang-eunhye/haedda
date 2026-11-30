@@ -20,6 +20,7 @@ const ICONS = {
   delete: { ios: 'trash', android: 'delete', web: 'delete' },
   drag: { ios: 'line.3.horizontal', android: 'drag_indicator', web: 'drag_indicator' },
   edit: { ios: 'pencil', android: 'edit', web: 'edit' },
+  list: { ios: 'list.bullet', android: 'format_list_bulleted', web: 'format_list_bulleted' },
   remove: { ios: 'minus', android: 'remove', web: 'remove' },
   repeat: { ios: 'arrow.triangle.2.circlepath', android: 'autorenew', web: 'autorenew' },
   settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
