@@ -15,7 +15,8 @@ import FilterChips from './FilterChips';
 import CategoryFilterChips from './CategoryFilterChips';
 import FilterExcludeOption from './FilterExcludeOption';
 import MissedTodosBanner from './MissedTodosBanner';
-import { isMissedTodo, matchesCategoryFilter, matchesTodoFilter, sortMissedTodos, TodoFilter } from '@haedda/utils';
+import UpcomingWeekHint from './UpcomingWeekHint';
+import { countUpcomingThisWeek, isMissedTodo, matchesCategoryFilter, matchesTodoFilter, sortMissedTodos, TodoFilter } from '@haedda/utils';
 import { TodoCategory } from '../utils/categories';
 
 const APP_TAGLINE = '할일을 완료하고 스티커를 모아보세요';
@@ -91,6 +92,22 @@ export default function TodoTab({
       ),
     [todos, filter, filterOptions, categoryFilter]
   );
+
+  const upcomingWeekCount = useMemo(
+    () => (filter === 'today' ? countUpcomingThisWeek(todos, categoryFilter) : 0),
+    [todos, filter, categoryFilter]
+  );
+
+  const upcomingWeekHint =
+    upcomingWeekCount > 0 ? (
+      <UpcomingWeekHint
+        count={upcomingWeekCount}
+        onClick={() => {
+          setExcludeTodayFromWeek(true);
+          setFilter('week');
+        }}
+      />
+    ) : null;
 
   const sortedTodos = useMemo(() => {
     if (sort === 'recent') return [...filteredTodos].reverse();
@@ -182,24 +199,32 @@ export default function TodoTab({
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto -mx-1 px-1 pb-20">
                 {sortedTodos.length === 0 ? (
-                  <EmptyState
-                    icon="🔍"
-                    tagline={APP_TAGLINE}
-                    title="해당하는 할일이 없어요"
-                    description="다른 필터를 선택해 보세요"
-                  />
+                  <>
+                    <EmptyState
+                      icon="🔍"
+                      tagline={APP_TAGLINE}
+                      title="해당하는 할일이 없어요"
+                      description="다른 필터를 선택해 보세요"
+                    />
+                    {upcomingWeekHint && (
+                      <div className="flex justify-center">{upcomingWeekHint}</div>
+                    )}
+                  </>
                 ) : (
-                  <div className="space-y-3">
-                    {sortedTodos.map(todo => (
-                      <TodoCard
-                        key={todo.id}
-                        todo={todo}
-                        categories={categories}
-                        onComplete={handleCompleteClick}
-                        onOpen={setDetailTarget}
-                      />
-                    ))}
-                  </div>
+                  <>
+                    <div className="space-y-3">
+                      {sortedTodos.map(todo => (
+                        <TodoCard
+                          key={todo.id}
+                          todo={todo}
+                          categories={categories}
+                          onComplete={handleCompleteClick}
+                          onOpen={setDetailTarget}
+                        />
+                      ))}
+                    </div>
+                    {upcomingWeekHint}
+                  </>
                 )}
               </div>
             </>

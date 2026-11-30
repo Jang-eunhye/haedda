@@ -88,3 +88,20 @@ export function getFilterContext(ref: Date = new Date()) {
     week: getWeekRangeISO(ref),
   };
 }
+
+/**
+ * '오늘' 목록 아래에 보여줄 "이번 주 안에 N개" 수.
+ * 이번 주 일요일까지 기한이고 오늘은 아닌 할일만 세요.
+ * 이번 주 할일이 토요일·일요일이 돼서야 처음 보이는 걸 막으려는 용도예요.
+ */
+export function countUpcomingThisWeek(
+  todos: Todo[],
+  categoryFilter: string = 'all',
+  ref: Date = new Date()
+): number {
+  return todos.filter(
+    todo =>
+      matchesTodoFilter(todo, 'week', { excludeTodayFromWeek: true }, ref) &&
+      matchesCategoryFilter(todo, categoryFilter)
+  ).length;
+}

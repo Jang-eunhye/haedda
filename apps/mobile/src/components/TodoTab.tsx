@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Todo, TodoCategory, TodoCompleteResult, TodoInput } from '@haedda/types';
 import {
+  countUpcomingThisWeek,
   isMissedTodo,
   matchesCategoryFilter,
   matchesTodoFilter,
@@ -22,6 +23,7 @@ import TodoCard from './TodoCard';
 import TodoCompleteResultModal from './TodoCompleteResultModal';
 import TodoDetailModal from './TodoDetailModal';
 import TodoFormModal from './TodoFormModal';
+import UpcomingWeekHint from './UpcomingWeekHint';
 import { colors } from '@/src/theme/colors';
 import { afterModalClose } from '@/src/utils/afterModalClose';
 
@@ -97,6 +99,16 @@ export default function TodoTab({
       ),
     [todos, filter, filterOptions, categoryFilter]
   );
+
+  const upcomingWeekCount = useMemo(
+    () => (filter === 'today' ? countUpcomingThisWeek(todos, categoryFilter) : 0),
+    [todos, filter, categoryFilter]
+  );
+
+  const showUpcomingWeek = () => {
+    setExcludeTodayFromWeek(true);
+    setFilter('week');
+  };
 
   const sortedTodos = useMemo(() => {
     if (sort === 'recent') return [...filteredTodos].reverse();
@@ -209,12 +221,26 @@ export default function TodoTab({
                   { paddingBottom: 96 + insets.bottom },
                 ]}
                 ListEmptyComponent={
-                  <EmptyState
-                    icon="🔍"
-                    tagline={APP_TAGLINE}
-                    title="해당하는 할일이 없어요"
-                    description="다른 필터를 선택해 보세요"
-                  />
+                  <View>
+                    <EmptyState
+                      icon="🔍"
+                      tagline={APP_TAGLINE}
+                      title="해당하는 할일이 없어요"
+                      description="다른 필터를 선택해 보세요"
+                    />
+                    {upcomingWeekCount > 0 && (
+                      <UpcomingWeekHint
+                        count={upcomingWeekCount}
+                        onPress={showUpcomingWeek}
+                        center
+                      />
+                    )}
+                  </View>
+                }
+                ListFooterComponent={
+                  sortedTodos.length > 0 && upcomingWeekCount > 0 ? (
+                    <UpcomingWeekHint count={upcomingWeekCount} onPress={showUpcomingWeek} />
+                  ) : null
                 }
                 renderItem={({ item }) => (
                   <TodoCard
